@@ -8,6 +8,7 @@ import { MonacoBinding } from 'y-monaco' // this will help binding to the editor
 
 function App() {
   const monaco = useMonaco();
+  const undoManagerRef = useRef<Y.UndoManager | null>(null); // creates a univeral undo ref 
   const languages = useMemo(() => {
     return monaco ? monaco.languages.getLanguages() : [];
   }, [monaco]);
@@ -34,10 +35,13 @@ function App() {
 
   useEffect(() => {
     if (username) {
-      const provider = new SocketIOProvider("http://localhost:3000", "monaco", ydoc, {}) // build a connection b/w user and server as saves ydoc in a room monaco for server
+      const provider = new SocketIOProvider("/", "monaco", ydoc, {}) // build a connection b/w user and server as saves ydoc in a room monaco for server
       // is what actually syncs ydoc with other users over the server. Because everyone uses the same key name ("monaco"), whatever other users write 
       // into their "monaco" Y.Text gets merged into your ytext automatically.
       provider.awareness.setLocalStateField("user", { username })
+      undoManagerRef.current = new Y.UndoManager(ytext, {
+        trackedOrigins: new Set([provider].filter(Boolean)),
+      });
       const updateUsers = () => {
         const states = Array.from(provider.awareness.getStates().values());
         setUsers(
@@ -95,11 +99,11 @@ function App() {
 
   return (
     <>
-      <div className='w-full bg-gray-950 text-white right ml-auto'>
-        <div className="p-4 border-b border-gray-300">
+      <div className="w-full bg-gray-950 text-white p-4 border-b border-gray-300 flex items-center justify-between">
+        <div className="flex items-center gap-3">
           <label
             htmlFor="language"
-            className="block text-xl font-semibold text-white-800 mb-2"
+            className="text-lg font-semibold text-white"
           >
             Language
           </label>
@@ -113,7 +117,7 @@ function App() {
                 monaco.editor.setModelLanguage(editorRef.current.getModel(), newLang);
               }
             }}
-            className="w-44 p-2.5 rounded-lg bg-gray-800 text-white border border-gray-700 focus:outline-none cursor-pointer"
+            className="w-44 p-2 rounded-lg bg-gray-800 text-white border border-gray-700 focus:outline-none cursor-pointer"
           >
             {languages.map((l) => (
               <option key={l.id} value={l.id}>
@@ -122,7 +126,15 @@ function App() {
             ))}
           </select>
         </div>
+
+        <button
+          onClick={() => undoManagerRef.current?.undo()}
+          className="px-4 py-2 rounded-lg bg-amber-50 text-gray-950 font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer"
+        >
+          ↺ Universal Undo
+        </button>
       </div>
+
       <main className='h-screen w-full bg-gray-950 flex gap-4 p-4'>
         <aside className='h-full w-1/4 bg-amber-50 rounded-md'>
           <h2 className="text-2xl font-bold p-4 border-b border-gray-300">Users</h2>
