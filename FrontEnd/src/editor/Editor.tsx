@@ -49,6 +49,19 @@ function App() {
         //MonacoBinding watches for keystrokes here and updates ytext (and updates the model when remote edits arrive).
     }
 
+    // ========================HANDELS CHANGE OF LANG=========================
+
+    const ymeta = useMemo(() => ydoc.getMap("meta"), [ydoc]);
+    useEffect(() => {
+        const handleMetaChange = () => {
+            const sharedLang = ymeta.get("lang") as string | undefined;
+            if (sharedLang) setlang(sharedLang);
+        };
+        handleMetaChange(); // sync if joining late
+        ymeta.observe(handleMetaChange);
+        return () => ymeta.unobserve(handleMetaChange);
+    }, [ymeta]);
+
     //  ------------------------------=======================-----------------------------------=====================================------------------------
 
     const [showOutput, setShowOutput] = useState(false);
@@ -90,7 +103,7 @@ function App() {
             });
             setOutput(res.data.output);
             setIsError(res.data.isError);
-        } catch(err:any) {
+        } catch (err: any) {
             setOutput(err.response?.data?.output || "Error connecting to server.");
             setIsError(true);
         } finally {
@@ -185,6 +198,7 @@ function App() {
                         value={lang}
                         onChange={(e) => {
                             const newLang = e.target.value;
+                            ymeta.set("lang", newLang);
                             setlang(newLang);
                             if (monaco && editorRef.current) {
                                 monaco.editor.setModelLanguage(editorRef.current.getModel(), newLang);
