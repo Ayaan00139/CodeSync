@@ -113,18 +113,18 @@ function App() {
     }
 
     return (
-        <>
-            <div className="w-full bg-gray-950 text-white p-4 border-b border-gray-300 flex items-center justify-between">
-                <div className="flex items-center gap-3">
+        <div className="h-screen w-full bg-gray-950 flex flex-col overflow-hidden">
+            <div className="w-full bg-gray-950 text-white p-3 md:p-4 border-b border-gray-800 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 sm:gap-3">
                     <button
                         onClick={() => setSidebarState((prev) => ((prev + 1) % 3) as 0 | 1 | 2)}
-                        className="px-3 py-2 rounded-lg bg-gray-800 text-white border border-gray-700 hover:bg-gray-700 transition cursor-pointer"
+                        className="px-3 py-2 rounded-lg bg-gray-800 text-white text-sm border border-gray-700 hover:bg-gray-700 transition cursor-pointer whitespace-nowrap"
                     >
                         {sidebarState === 0 ? "◀ Users (Full)" : sidebarState === 1 ? "◀ Users (Half)" : "▶ Users"}
                     </button>
                     <label
                         htmlFor="language"
-                        className="text-lg font-semibold text-white"
+                        className="hidden sm:inline text-base font-semibold text-white"
                     >
                         Language
                     </label>
@@ -138,7 +138,7 @@ function App() {
                                 monaco.editor.setModelLanguage(editorRef.current.getModel(), newLang);
                             }
                         }}
-                        className="w-150 p-2 rounded-lg bg-gray-800 text-white border border-gray-700 focus:outline-none cursor-pointer"
+                        className="w-36 sm:w-44 p-2 rounded-lg bg-gray-800 text-white text-sm border border-gray-700 focus:outline-none cursor-pointer"
                     >
                         {languages.map((l) => (
                             <option key={l.id} value={l.id}>
@@ -147,39 +147,40 @@ function App() {
                         ))}
                     </select>
                 </div>
-                <div className="ml-auto mr-10 flex items-center gap-2 bg-gray-900  rounded-lg px-3 py-1.5">
-                    <div className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-3 py-1.5">
-                        <span className="text-sm text-gray-300 truncate max-w-64">
+
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:ml-auto">
+                    <div className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 min-w-0">
+                        <span className="text-xs sm:text-sm text-gray-300 truncate max-w-32 sm:max-w-52">
                             {roomLink}
                         </span>
                         <button
                             onClick={handleCopy}
-                            className="px-3 py-1 rounded-md bg-amber-50 text-gray-950 text-sm font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer"
+                            className="px-2.5 py-1 rounded-md bg-amber-50 text-gray-950 text-xs sm:text-sm font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
                         >
                             {copied ? "Copied!" : "Copy Link"}
                         </button>
                     </div>
+                    <button
+                        onClick={() => undoManagerRef.current?.undo()}
+                        className="px-3 py-2 rounded-lg bg-amber-50 text-gray-950 text-sm font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                        ↺ Universal Undo
+                    </button>
                 </div>
-                <button
-                    onClick={() => undoManagerRef.current?.undo()}
-                    className="px-4 py-2 rounded-lg bg-amber-50 text-gray-950 font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer"
-                >
-                    ↺ Universal Undo
-                </button>
             </div>
 
-            <main className={`h-screen w-full bg-gray-950 flex p-4 ${sidebarState !== 2 ? 'gap-4' : 'gap-0'}`}>
-                <aside className={`h-full bg-amber-50 rounded-md transition-all duration-300 overflow-hidden ${sidebarState === 0 ? 'w-1/4' : sidebarState === 1 ? 'w-56' : 'w-0'}`}>
-                    <h2 className="text-2xl font-bold p-4 border-b border-gray-300">Users</h2>
-                    <ul className="p-4 rounded-2xl overflow-hidden">
+            <main className={`flex-1 min-h-0 w-full bg-gray-950 flex flex-col md:flex-row p-3 md:p-4 ${sidebarState !== 2 ? 'gap-3 md:gap-4' : 'gap-0'}`}>
+                <aside className={`bg-amber-50 rounded-md transition-all duration-300 overflow-y-auto overflow-x-hidden ${sidebarState === 0 ? 'w-full h-44 md:h-full md:w-1/4' : sidebarState === 1 ? 'w-full h-28 md:h-full md:w-56' : 'w-0 h-0 md:h-full'}`}>
+                    <h2 className="text-xl md:text-2xl font-bold p-3 md:p-4 border-b border-gray-300">Users</h2>
+                    <ul className="p-3 md:p-4">
                         {users.map((user, index) => (
-                            <li key={index} className="p-4 bg-gray-800 text-white rounded mb-2 overflow-hidden">
+                            <li key={index} className="p-3 bg-gray-800 text-white rounded mb-2 truncate">
                                 {user.username}
                             </li>
                         ))}
                     </ul>
                 </aside>
-                <section className='flex-1 bg-neutral-800 rounded-lg overflow-hidden '>
+                <section className='flex-1 min-h-0 bg-neutral-800 rounded-lg overflow-hidden'>
                     <Editor
                         className='YES'
                         height="100%"
@@ -190,7 +191,7 @@ function App() {
                     ></Editor>
                 </section>
             </main>
-        </>
+        </div>
     )
 }
 
