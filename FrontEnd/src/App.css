@@ -1,1 +1,18 @@
-@import "tailwindcss"
+@import "tailwindcss";
+
+.yRemoteSelection {
+  background-color: rgba(250, 129, 0, 0.35);
+}
+
+.yRemoteSelectionHead {
+  position: absolute;
+  border-left: 2px solid orange;
+  border-top: 2px solid orange;
+  border-bottom: 2px solid orange;
+  height: 100%;
+  box-sizing: border-box;
+}
+.hide-remote-cursors .yRemoteSelection,
+.hide-remote-cursors .yRemoteSelectionHead {
+  display: none !important;
+}

@@ -5,9 +5,16 @@ import { MonacoBinding } from 'y-monaco'; // this will help binding to the edito
 import { SocketIOProvider } from 'y-socket.io';
 import * as Y from "yjs";
 import '../App.css';
+import axios from "axios";
 
 function App() {
+    const [showCursors, setShowCursors] = useState(true);
     const hex: any = new URLSearchParams(window.location.search).get("id") || null
+    const ydoc = useMemo(() => new Y.Doc(), [])
+    const ytext = useMemo(() => ydoc.getText(hex), [ydoc]) // This just creates/gets the "monaco" text slot inside your local ydoc
+    // Yjs doesn't actually diff two full documents—it records each edit as a small CRDT update with a unique ID and merges updates directly
+    const provider = useMemo(() => new SocketIOProvider("/", hex, ydoc, {}), [ydoc, hex]) //we use usememo so it doesnt produce new provider every render
+    // build a connection b/w user and server as saves ydoc in a room monaco for server
     const [copied, setCopied] = useState(false);
     const roomLink = `${window.location.origin}/room?id=${hex}`;
 
@@ -35,19 +42,64 @@ function App() {
     const [users, setUsers] = useState<{ username: string }[]>([]);
     const [sidebarState, setSidebarState] = useState<0 | 1 | 2>(0); // 0: full, 1: half, 2: hidden
     const editorRef: any = useRef(null) // this will make a ref as editorRef which is used for storing values without re rendring unlike use state
-    const ydoc = useMemo(() => new Y.Doc(), [])
-    const ytext = useMemo(() => ydoc.getText(hex), [ydoc]) // This just creates/gets the "monaco" text slot inside your local ydoc
-    // Yjs doesn't actually diff two full documents—it records each edit as a small CRDT update with a unique ID and merges updates directly
     const handelMount = (editor: any) => {
         editorRef.current = editor // s the Monaco editor instance (the controller object),
-        new MonacoBinding(ytext, editorRef.current.getModel(), new Set([editorRef.current]));
+        new MonacoBinding(ytext, editorRef.current.getModel(), new Set([editorRef.current]), provider.awareness);
         //is the bridge that glues Yjs and Monaco together so both stay in sync
         //MonacoBinding watches for keystrokes here and updates ytext (and updates the model when remote edits arrive).
     }
 
+    //  ------------------------------=======================-----------------------------------=====================================------------------------
+
+    const [showOutput, setShowOutput] = useState(false);
+    const [outputHeight, setOutputHeight] = useState(192);
+    const isResizingOutput = useRef(false);
+    const [output, setOutput] = useState("");
+    const [isRunning, setIsRunning] = useState(false);
+    const [isError, setIsError] = useState(false);
+
+    useEffect(() => {
+        const handleMouseMove = (e: MouseEvent) => {
+            if (!isResizingOutput.current) return;
+            const newHeight = Math.min(Math.max(window.innerHeight - e.clientY, 80), 500);
+            setOutputHeight(newHeight);
+        };
+        const handleMouseUp = () => {
+            isResizingOutput.current = false;
+        };
+        window.addEventListener("mousemove", handleMouseMove);
+        window.addEventListener("mouseup", handleMouseUp);
+        return () => {
+            window.removeEventListener("mousemove", handleMouseMove);
+            window.removeEventListener("mouseup", handleMouseUp);
+        };
+    }, []);
+
+    // above code for output screen and to make it slideable
+
+    const handleRunCode = async () => {
+        if (!editorRef.current) return;
+        setShowOutput(true);
+        setIsRunning(true);
+        setIsError(false);
+
+        try {
+            const res = await axios.post("/run", {
+                language: lang,
+                code: editorRef.current.getValue(),
+            });
+            setOutput(res.data.output);
+            setIsError(res.data.isError);
+        } catch(err:any) {
+            setOutput(err.response?.data?.output || "Error connecting to server.");
+            setIsError(true);
+        } finally {
+            setIsRunning(false);
+        }
+    };
+
     useEffect(() => {
         if (username) {
-            const provider = new SocketIOProvider("/", hex, ydoc, {}) // build a connection b/w user and server as saves ydoc in a room monaco for server
             // is what actually syncs ydoc with other users over the server. Because everyone uses the same key name ("monaco"), whatever other users write 
             // into their "monaco" Y.Text gets merged into your ytext automatically.
             provider.awareness.setLocalStateField("user", { username })
@@ -161,10 +213,26 @@ function App() {
                         </button>
                     </div>
                     <button
+                        onClick={() => setShowCursors((prev) => !prev)}
+                        className={`px-3 py-2 rounded-lg text-sm font-semibold border transition cursor-pointer whitespace-nowrap shrink-0 ${showCursors
+                            ? "bg-amber-50 text-gray-950 border-amber-50 hover:bg-amber-200"
+                            : "bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700"
+                            }`}
+                    >
+                        {showCursors ? "Cursors: On" : "Cursors: Off"}
+                    </button>
+                    <button
                         onClick={() => undoManagerRef.current?.undo()}
                         className="px-3 py-2 rounded-lg bg-amber-50 text-gray-950 text-sm font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
                     >
                         ↺ Universal Undo
+                    </button>
+                    <button
+                        onClick={handleRunCode}
+                        disabled={isRunning}
+                        className="px-3 py-2 rounded-lg bg-emerald-500 text-gray-950 text-sm font-bold hover:bg-emerald-400 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                    >
+                        {isRunning ? "Running..." : "▶ Run"}
                     </button>
                 </div>
             </div>
@@ -180,15 +248,38 @@ function App() {
                         ))}
                     </ul>
                 </aside>
-                <section className='flex-1 min-h-0 bg-neutral-800 rounded-lg overflow-hidden'>
-                    <Editor
-                        className='YES'
-                        height="100%"
-                        language={lang}
-                        defaultValue='// some content'
-                        theme='vs-dark'
-                        onMount={handelMount}
-                    ></Editor>
+                <section className={`flex-1 min-h-0 flex flex-col bg-neutral-800 rounded-lg overflow-hidden ${!showCursors ? "hide-remote-cursors" : ""}`}>
+                    <div className="flex-1 min-h-0">
+                        <Editor
+                            className="YES"
+                            height="100%"
+                            language={lang}
+                            defaultValue="// some content"
+                            theme="vs-dark"
+                            onMount={handelMount}
+                        />
+                    </div>
+                    <div
+                        style={{ height: showOutput ? `${outputHeight}px` : "0px" }}
+                        className={`bg-gray-950 flex flex-col overflow-hidden ${showOutput ? "border-t border-gray-700" : "border-t-0"}`}
+                    >
+                        <div
+                            onMouseDown={() => { isResizingOutput.current = true; }}
+                            className="h-1.5 w-full cursor-ns-resize bg-gray-800 hover:bg-amber-400 transition-colors shrink-0"
+                        />
+                        <div className="flex items-center justify-between px-4 py-1.5 bg-gray-900 border-b border-gray-800 text-xs uppercase tracking-wider text-gray-400 shrink-0">
+                            <span>Output</span>
+                            <button
+                                onClick={() => setShowOutput(false)}
+                                className="text-gray-400 hover:text-white cursor-pointer"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <pre className={`flex-1 p-4 overflow-auto text-sm font-mono whitespace-pre-wrap ${isError ? "text-red-400" : "text-gray-200"}`}>
+                            {isRunning ? "Executing..." : output}
+                        </pre>
+                    </div>
                 </section>
             </main>
         </div>
