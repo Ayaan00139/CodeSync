@@ -98,7 +98,7 @@ function App() {
                         <input
                             type="text"
                             placeholder="Enter your username"
-                            className="p-2 rounded-lg bg-gray-800 text-white"
+                            className="p-2 rounded-lg bg-gray-800 w-100 text-white"
                             name='username'
                         ></input>
                         <button
