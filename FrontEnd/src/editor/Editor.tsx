@@ -7,7 +7,33 @@ import * as Y from "yjs";
 import '../App.css';
 import axios from "axios";
 
+const EXT_MAP: Record<string, string> = {
+    javascript: "js",
+    typescript: "ts",
+    python: "py",
+    cpp: "cpp",
+    c: "c",
+    java: "java",
+    go: "go",
+    rust: "rs",
+    csharp: "cs",
+    ruby: "rb",
+    plaintext: "txt",
+};
+
 function App() {
+    // ==========================HANDELS DOWNLOAD==========================================
+    const handleDownload = () => {
+        if (!editorRef.current || editorRef.current=="") return;
+        const blob = new Blob([editorRef.current.getValue()], { type: "text/plain" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `code.${EXT_MAP[lang] || lang}`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+    // ===================================================================================
     const [showCursors, setShowCursors] = useState(true);
     const hex: any = new URLSearchParams(window.location.search).get("id") || null
     const ydoc = useMemo(() => new Y.Doc(), [])
@@ -148,28 +174,49 @@ function App() {
 
     const handelJoin = (e: any) => {
         e.preventDefault()
-        setuser(e.target.username.value)
+        const name = e.target.username.value.trim();
+        if (!name) return;
+        setuser(name)
         const url = new URL(window.location.href)
-        url.searchParams.set("username", e.target.username.value) //this will set username to the url like ?username=...
+        url.searchParams.set("username", name) //this will set username to the url like ?username=...
     }
     if (!hex) {
         return <Navigate to="/" />
     }
     if (!username) {
         return (
-            <main className="h-screen w-full bg-gray-950 flex gap-4 p-4 items-center justify-center" >
-                <form onSubmit={handelJoin}>
-                    <div className="flex flex-col gap-4">
+            <main className="relative min-h-screen w-full bg-gray-950 flex items-center justify-center p-6 overflow-hidden">
+                <div className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-500px h-500px rounded-full bg-amber-500/10 blur-3xl" />
+
+                <form
+                    onSubmit={handelJoin}
+                    className="relative bg-gray-900/90 backdrop-blur border border-gray-800 rounded-2xl p-8 sm:p-10 flex flex-col gap-5 shadow-2xl max-w-md w-full"
+                >
+                    <div className="text-center">
+                        <span className="inline-block px-3 py-1 rounded-full bg-gray-800 border border-gray-700 text-xs font-mono text-amber-200 mb-3">
+                            Room: {hex.slice(0, 8)}...
+                        </span>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                            Join Session
+                        </h1>
+                        <p className="text-gray-400 text-sm mt-1">
+                            Pick a display name to enter the editor
+                        </p>
+                    </div>
+
+                    <div className="flex flex-col gap-3">
                         <input
                             type="text"
                             placeholder="Enter your username"
-                            className="p-2 rounded-lg bg-gray-800 w-100 text-white"
-                            name='username'
-                        ></input>
+                            name="username"
+                            autoFocus
+                            className="w-full px-4 py-3 rounded-xl bg-gray-800 border border-gray-700 text-white placeholder-gray-500 focus:outline-none focus:border-amber-200"
+                        />
                         <button
-                            className="p-2 rounded-lgbg-amber-50 bg-amber-50 text-gray-950 font-bold rounded-md overflow-hidden"
+                            type="submit"
+                            className="w-full py-3 rounded-xl bg-amber-50 text-gray-950 font-bold text-base hover:bg-amber-200 active:scale-95 transition cursor-pointer shadow-lg"
                         >
-                            Join
+                            Join Room
                         </button>
                     </div>
                 </form>
@@ -179,20 +226,23 @@ function App() {
 
     return (
         <div className="h-screen w-full bg-gray-950 flex flex-col overflow-hidden">
-            <div className="w-full bg-gray-950 text-white p-3 md:p-4 border-b border-gray-800 flex flex-wrap items-center justify-between gap-3">
+            <header className="w-full bg-gray-900/90 backdrop-blur text-white px-3 py-2.5 md:px-4 border-b border-gray-800 flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 sm:gap-3">
+                    <a
+                        href="/"
+                        className="hidden sm:flex items-center gap-2 pr-2 border-r border-gray-800 text-white font-bold tracking-tight hover:text-amber-200 transition"
+                    >
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50/10 border border-amber-50/20 text-amber-200 font-mono text-xs">
+                            &lt;/&gt;
+                        </span>
+                        <span className="text-sm">CodeSync</span>
+                    </a>
                     <button
                         onClick={() => setSidebarState((prev) => ((prev + 1) % 3) as 0 | 1 | 2)}
-                        className="px-3 py-2 rounded-lg bg-gray-800 text-white text-sm border border-gray-700 hover:bg-gray-700 transition cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200 text-xs sm:text-sm font-medium border border-gray-700 hover:bg-gray-700 transition cursor-pointer whitespace-nowrap"
                     >
                         {sidebarState === 0 ? "◀ Users (Full)" : sidebarState === 1 ? "◀ Users (Half)" : "▶ Users"}
                     </button>
-                    <label
-                        htmlFor="language"
-                        className="hidden sm:inline text-base font-semibold text-white"
-                    >
-                        Language
-                    </label>
                     <select
                         id="language"
                         value={lang}
@@ -204,7 +254,7 @@ function App() {
                                 monaco.editor.setModelLanguage(editorRef.current.getModel(), newLang);
                             }
                         }}
-                        className="w-36 sm:w-44 p-2 rounded-lg bg-gray-800 text-white text-sm border border-gray-700 focus:outline-none cursor-pointer"
+                        className="w-32 sm:w-40 px-2.5 py-1.5 rounded-lg bg-gray-800 text-gray-200 text-xs sm:text-sm border border-gray-700 focus:outline-none focus:border-amber-200 cursor-pointer"
                     >
                         {languages.map((l) => (
                             <option key={l.id} value={l.id}>
@@ -214,50 +264,69 @@ function App() {
                     </select>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3 md:ml-auto">
-                    <div className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-2.5 py-1.5 min-w-0">
-                        <span className="text-xs sm:text-sm text-gray-300 truncate max-w-32 sm:max-w-52">
+                <div className="flex flex-wrap items-center gap-2 md:ml-auto">
+                    <div className="flex items-center gap-1.5 bg-gray-950/80 border border-gray-700 rounded-lg px-2 py-1 min-w-0">
+                        <span className="text-xs text-gray-400 truncate max-w-28 sm:max-w-44 font-mono">
                             {roomLink}
                         </span>
                         <button
                             onClick={handleCopy}
-                            className="px-2.5 py-1 rounded-md bg-amber-50 text-gray-950 text-xs sm:text-sm font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
+                            className="px-2.5 py-1 rounded-md bg-amber-50 text-gray-950 text-xs font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
                         >
                             {copied ? "Copied!" : "Copy Link"}
                         </button>
                     </div>
                     <button
                         onClick={() => setShowCursors((prev) => !prev)}
-                        className={`px-3 py-2 rounded-lg text-sm font-semibold border transition cursor-pointer whitespace-nowrap shrink-0 ${showCursors
-                            ? "bg-amber-50 text-gray-950 border-amber-50 hover:bg-amber-200"
-                            : "bg-gray-800 text-gray-300 border-gray-700 hover:bg-gray-700"
+                        className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border transition cursor-pointer whitespace-nowrap shrink-0 ${showCursors
+                            ? "bg-gray-800 text-amber-200 border-amber-50/30 hover:bg-gray-700"
+                            : "bg-gray-800 text-gray-400 border-gray-700 hover:bg-gray-700"
                             }`}
                     >
                         {showCursors ? "Cursors: On" : "Cursors: Off"}
                     </button>
                     <button
                         onClick={() => undoManagerRef.current?.undo()}
-                        className="px-3 py-2 rounded-lg bg-amber-50 text-gray-950 text-sm font-semibold hover:bg-amber-200 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
+                        className="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200 text-xs sm:text-sm font-medium border border-gray-700 hover:bg-gray-700 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
                     >
-                        ↺ Universal Undo
+                        ↺ Undo Remote
+                    </button>
+                    <button
+                        onClick={handleDownload}
+                        className="px-3 py-1.5 rounded-lg bg-gray-800 text-gray-200 text-xs sm:text-sm font-medium border border-gray-700 hover:bg-gray-700 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                        ⬇ Download
                     </button>
                     <button
                         onClick={handleRunCode}
                         disabled={isRunning}
-                        className="px-3 py-2 rounded-lg bg-emerald-500 text-gray-950 text-sm font-bold hover:bg-emerald-400 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+                        className="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-gray-950 text-xs sm:text-sm font-bold hover:bg-emerald-400 active:scale-95 transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
                     >
                         {isRunning ? "Running..." : "▶ Run"}
                     </button>
                 </div>
-            </div>
-
+            </header>
             <main className={`flex-1 min-h-0 w-full bg-gray-950 flex flex-col md:flex-row p-3 md:p-4 ${sidebarState !== 2 ? 'gap-3 md:gap-4' : 'gap-0'}`}>
-                <aside className={`bg-amber-50 rounded-md transition-all duration-300 overflow-y-auto overflow-x-hidden ${sidebarState === 0 ? 'w-full h-44 md:h-full md:w-1/4' : sidebarState === 1 ? 'w-full h-28 md:h-full md:w-56' : 'w-0 h-0 md:h-full'}`}>
-                    <h2 className="text-xl md:text-2xl font-bold p-3 md:p-4 border-b border-gray-300">Users</h2>
-                    <ul className="p-3 md:p-4">
+                <aside className={`bg-gray-900 rounded-lg transition-all duration-300 overflow-y-auto overflow-x-hidden ${sidebarState === 0 ? 'w-full h-44 md:h-full md:w-1/4 border border-gray-800' : sidebarState === 1 ? 'w-full h-28 md:h-full md:w-56 border border-gray-800' : 'w-0 h-0 md:h-full border-0'}`}>
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+                        <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-300">Users</h2>
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50/10 text-amber-200 border border-amber-50/20">
+                            {users.length}
+                        </span>
+                    </div>
+                    <ul className="p-3 space-y-2">
                         {users.map((user, index) => (
-                            <li key={index} className="p-3 bg-gray-800 text-white rounded mb-2 truncate">
-                                {user.username}
+                            <li key={index} className="flex items-center gap-2.5 px-3 py-2.5 bg-gray-800/80 border border-gray-700/60 text-white rounded-lg">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                                <span className="w-6 h-6 rounded-full bg-amber-50/15 text-amber-200 text-xs font-bold flex items-center justify-center uppercase shrink-0">
+                                    {user.username.charAt(0)}
+                                </span>
+                                <span className="text-sm font-medium truncate">
+                                    {user.username}
+                                </span>
+                                {user.username === username && (
+                                    <span className="ml-auto text-[11px] text-gray-400 shrink-0">(you)</span>
+                                )}
                             </li>
                         ))}
                     </ul>
