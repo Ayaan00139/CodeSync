@@ -2,6 +2,7 @@ import express from "express"
 import {createServer} from "http"
 import { Server } from "socket.io";
 import {YSocketIO} from "y-socket.io/dist/server"
+import path from "path";
 
 const server=express()
 server.use(express.static("public")) // to run the server and front end with docker we cant just run 2 server cause it req diff ports, we tend to 
