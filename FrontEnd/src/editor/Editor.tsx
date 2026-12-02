@@ -186,7 +186,7 @@ function App() {
     if (!username) {
         return (
             <main className="relative min-h-screen w-full bg-gray-950 flex items-center justify-center p-6 overflow-hidden">
-                <div className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-500px h-500px rounded-full bg-amber-500/10 blur-3xl" />
+                <div className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-125 h-125 rounded-full bg-amber-500/10 blur-3xl" />
 
                 <form
                     onSubmit={handelJoin}
