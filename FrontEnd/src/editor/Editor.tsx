@@ -68,9 +68,11 @@ function App() {
     const [users, setUsers] = useState<{ username: string }[]>([]);
     const [sidebarState, setSidebarState] = useState<0 | 1 | 2>(0); // 0: full, 1: half, 2: hidden
     const editorRef: any = useRef(null) // this will make a ref as editorRef which is used for storing values without re rendring unlike use state
+    const bindingRef = useRef<MonacoBinding | null>(null);
     const handelMount = (editor: any) => {
         editorRef.current = editor // s the Monaco editor instance (the controller object),
-        new MonacoBinding(ytext, editorRef.current.getModel(), new Set([editorRef.current]), provider.awareness);
+        bindingRef.current?.destroy();
+        bindingRef.current = new MonacoBinding(ytext, editorRef.current.getModel(), new Set([editorRef.current]), provider.awareness);
         //is the bridge that glues Yjs and Monaco together so both stay in sync
         //MonacoBinding watches for keystrokes here and updates ytext (and updates the model when remote edits arrive).
     }
@@ -164,6 +166,8 @@ function App() {
             window.addEventListener("beforeunload", handelBeforeUnload)
             // so that the user does not have to re enter the name everytime the page is reloaded
             return () => {
+                bindingRef.current?.destroy();
+                undoManagerRef.current?.destroy();
                 provider.disconnect()
                 window.removeEventListener("beforeunload", handelBeforeUnload)
             }
