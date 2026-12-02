@@ -28,6 +28,14 @@ server.get("/health",(req,res)=>{
     })
 })
 
+server.get("/",(req,res)=>{
+    res.sendFile(path.resolve("public", "index.html"));
+})
+
+server.get("/room",(req,res)=>{
+    res.sendFile(path.resolve("public", "index.html"));
+})
+
 httpserver.listen(3000,()=>{
     console.log("Server Is Runing")
 })
