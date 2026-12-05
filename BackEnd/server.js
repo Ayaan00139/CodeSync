@@ -105,6 +105,11 @@ server.post("/run", async (req, res) => {
         const data = await response.json();
         const errorText = data.compile_output || data.stderr || "";
         const output = (data.stdout || "") + errorText;
+        if(!res.ok){
+            return res.status(502).json({
+                error:"Runner Unavailable"
+            })
+        }
         res.json({
             output: output || "(No output)",
             isError: Boolean(errorText),
