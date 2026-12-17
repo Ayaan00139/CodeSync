@@ -7,6 +7,12 @@ A real-time collaborative code editor built with **React, Monaco Editor, Yjs (CR
 
 ---
 
+
+https://github.com/user-attachments/assets/be993cb1-ec87-427d-adfb-a7f11050019f
+
+
+---
+
 ## Features
 
 - **Real-Time Conflict-Free Sync:** Simultaneous edits merge cleanly using Yjs CRDTs (`y-monaco` + `y-socket.io`).
