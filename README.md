@@ -8,7 +8,7 @@ A real-time collaborative code editor built with **React, Monaco Editor, Yjs (CR
 ---
 
 
-https://github.com/user-attachments/assets/be993cb1-ec87-427d-adfb-a7f11050019f
+https://github.com/user-attachments/assets/1f3bd83c-7626-4a2f-8563-547f765ac646
 
 
 ---
