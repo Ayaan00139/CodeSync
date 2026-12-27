@@ -49,6 +49,51 @@ const JUDGE0_LANGUAGES = {
 };
 
 
+// used only when ONLINECOMPILER_API_KEY is set, else Judge0 is used
+const ONLINECOMPILER_LANGUAGES = {
+    assembly: "nasm-3",
+    bash: "bash-5.2",
+    basic: "fbc-1.10",
+    c: "gcc-15",
+    clojure: "clojure-1.12",
+    cobol: "gnucobol-3.2",
+    cpp: "g++-15",
+    csharp: "dotnet-csharp-10",
+    d: "ldc-1.43",
+    dart: "dart-3.13",
+    elixir: "elixir-1.20",
+    erlang: "erlang-29",
+    fortran: "gfortran-15",
+    fsharp: "dotnet-fsharp-10",
+    go: "go-1.26",
+    groovy: "groovy-6.0",
+    haskell: "haskell-9.12",
+    java: "openjdk-25",
+    javascript: "nodejs-24",
+    kotlin: "kotlin-2.4",
+    lisp: "sbcl-2.6",
+    lua: "lua-5.5",
+    "objective-c": "clang-objc-21",
+    objectivec: "clang-objc-21",
+    ocaml: "ocaml-5.4",
+    octave: "octave-11",
+    pascal: "fpc-3.2",
+    perl: "perl-5.44",
+    php: "php-8.5",
+    prolog: "swipl-10",
+    python: "python-3.14",
+    r: "r-4.6",
+    ruby: "ruby-4.0",
+    rust: "rust-1.93",
+    scala: "scala-3.10",
+    shell: "bash-5.2",
+    sql: "sqlite-3",
+    swift: "swift-6.4",
+    typescript: "typescript-deno",
+    vb: "dotnet-vbnet-10",
+};
+
+
 const server = express()
 server.use(express.json())
 server.use(express.static("public")) // to run the server and front end with docker we cant just run 2 server cause it req diff ports, we tend to 
@@ -93,6 +138,29 @@ server.post("/run", async (req, res) => {
         });
     }
     try {
+        const apiKey = process.env.ONLINECOMPILER_API_KEY;
+        const compiler = ONLINECOMPILER_LANGUAGES[language];
+        if (apiKey && compiler) {
+            const response = await fetch("https://api.onlinecompiler.io/api/run-code-sync/", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Authorization": apiKey },
+                body: JSON.stringify({ compiler, code }),
+            });
+            if (!response.ok) {
+                return res.status(502).json({
+                    output: "Runner Unavailable",
+                    error: "Runner Unavailable",
+                    isError: true
+                })
+            }
+            const data = await response.json();
+            const output = (data.output || "") + (data.error || "");
+            return res.json({
+                output: output || "(No output)",
+                isError: data.status !== "success",
+            });
+        }
+
         const response = await fetch("https://ce.judge0.com/submissions?base64_encoded=false&wait=true", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -102,9 +170,6 @@ server.post("/run", async (req, res) => {
             }),
         });
 
-        const data = await response.json();
-        const errorText = data.compile_output || data.stderr || "";
-        const output = (data.stdout || "") + errorText;
         if(!response.ok){
             return res.status(502).json({
                 output: "Runner Unavailable",
@@ -112,6 +177,9 @@ server.post("/run", async (req, res) => {
                 isError: true
             })
         }
+        const data = await response.json();
+        const errorText = data.compile_output || data.stderr || "";
+        const output = (data.stdout || "") + errorText;
         res.json({
             output: output || "(No output)",
             isError: Boolean(errorText),
